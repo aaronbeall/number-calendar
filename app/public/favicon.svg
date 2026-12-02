@@ -1,16 +1,1 @@
-<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#10b981"/>
-      <stop offset="50%" style="stop-color:#3b82f6"/>
-      <stop offset="100%" style="stop-color:#8b5cf6"/>
-    </linearGradient>
-  </defs>
-  
-  <!-- Background circle -->
-  <circle cx="16" cy="16" r="15" fill="url(#bgGradient)"/>
-  
-  <!-- Simple upward arrow -->
-  <path d="M 16 8 L 10 14 L 13 14 L 13 24 L 19 24 L 19 14 L 22 14 Z" 
-        fill="#ffffff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 108 108"><polygon fill="#9d1f22" points="11.5,0 30.2,0 57.9,43.5 57.9,51.2"/><polygon fill="#7a1a1b" points="30.2,0 35,26.5 30.2,21.2"/><polygon fill="#d52728" points="11.5,0 30.2,0 30.2,66.3 41.9,66.3 20.85,100 0,66.3 11.5,66.3"/><polygon fill="#3a7d48" points="79.15,0 100,33.7 88.5,33.7 88.5,100 69.8,100 69.8,33.7 58.1,33.7"/><polygon fill="#2d6238" points="69.8,73.5 88.5,100 69.8,79.4"/><polygon fill="#40a060" points="42.1,48.8 42.1,56.5 69.8,100 88.5,100"/></svg>
