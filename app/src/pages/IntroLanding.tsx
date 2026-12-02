@@ -23,12 +23,16 @@ import {
   TrendingUp,
   Trophy,
   WifiOff,
+  AppWindow,
+  Zap,
 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { GoodRules } from '@/features/landing/GoodRules';
 import { HeroHeatmap } from '@/features/landing/HeroHeatmap';
 import { TemplateStrip } from '@/features/landing/TemplateStrip';
 import { useInstallApp } from '@/features/pwa/useInstallApp';
+import { InstallBadge } from '@/features/pwa/InstallBadge';
+import { AppIcon } from '@/features/pwa/AppIcon';
 
 // Screenshots captured from the real app with sample data, in light and dark variants.
 // See scripts/landing-screenshots to regenerate them.
@@ -198,6 +202,47 @@ const wins = [
   { Icon: Trophy, title: 'Achievements', text: 'Streaks and badges that unlock with a little celebration.' },
 ];
 
+const appPerks = [
+  { Icon: WifiOff, title: 'Works offline', text: 'Log a number on a plane or in a basement. Nothing needs a connection.' },
+  { Icon: Zap, title: 'Opens instantly', text: 'Straight from your home screen, dock or Start menu.' },
+  { Icon: AppWindow, title: 'A window of its own', text: 'No tabs or address bar, just your calendars.' },
+  { Icon: Lock, title: 'Still private', text: 'Same app, same rule: your data never leaves the device.' },
+];
+
+/** A phone home screen with the Numbers Go Up icon among placeholder apps. */
+function HomeScreenMock({ installed }: { installed: boolean }) {
+  const tiles = Array.from({ length: 12 });
+  return (
+    <div className="relative mx-auto w-full max-w-[250px]" aria-hidden>
+      <div className="absolute inset-6 rounded-full bg-emerald-400/25 dark:bg-emerald-500/15 blur-3xl" />
+      <div className="relative rounded-[2.4rem] p-[7px] bg-slate-900 dark:bg-slate-700 shadow-2xl shadow-slate-900/25 dark:shadow-black/50">
+        <div className="rounded-[2rem] overflow-hidden bg-gradient-to-br from-slate-200 via-slate-100 to-emerald-100 dark:from-slate-800 dark:via-slate-900 dark:to-emerald-950 px-5 pt-10 pb-8">
+          <div className="grid grid-cols-4 gap-x-4 gap-y-5">
+            {tiles.map((_, i) =>
+              i === 5 ? (
+                <div key={i} className="flex flex-col items-center gap-1.5">
+                  <AppIcon className="w-full aspect-square h-auto scale-110 shadow-lg shadow-emerald-900/30 ring-2 ring-white/80 dark:ring-white/30" installed={installed} />
+                  <span className="text-[9px] font-semibold leading-none text-slate-800 dark:text-slate-100 whitespace-nowrap">Numbers Go Up</span>
+                </div>
+              ) : (
+                <div key={i} className="flex flex-col items-center gap-1.5">
+                  <div className="w-full aspect-square rounded-[22%] bg-white/70 dark:bg-white/10" />
+                  <div className="h-1.5 w-8 rounded-full bg-slate-400/30 dark:bg-white/10" />
+                </div>
+              )
+            )}
+          </div>
+          <div className="mt-8 grid grid-cols-4 gap-4 rounded-3xl bg-white/50 dark:bg-white/5 p-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="aspect-square rounded-[22%] bg-white/80 dark:bg-white/10" />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The app is a separate page (its own entry and bundle), so these are full page loads, not router links. */
 const APP_URL = `${import.meta.env.BASE_URL}app/`;
 /** Opens the app with the new-calendar dialog showing. */
@@ -249,6 +294,7 @@ export function IntroLanding({ datasetCount }: { datasetCount: number }) {
             <a href="#how" className="hover:text-slate-900 dark:hover:text-white">How it works</a>
             <a href="#wins" className="hover:text-slate-900 dark:hover:text-white">Wins</a>
             <a href="#insights" className="hover:text-slate-900 dark:hover:text-white">Insights</a>
+            <a href="#app" className="hover:text-slate-900 dark:hover:text-white">Get the app</a>
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
@@ -308,6 +354,9 @@ export function IntroLanding({ datasetCount }: { datasetCount: number }) {
                 </li>
               ))}
             </ul>
+            <div className="mt-6 flex justify-center">
+              <InstallBadge />
+            </div>
           </div>
 
           {/* Hero visual: desktop app with phone alongside; phone only on small screens */}
@@ -455,6 +504,39 @@ export function IntroLanding({ datasetCount }: { datasetCount: number }) {
               <ShotCard><Shot name="an-deviation" alt="Monthly deviation chart: how far each month landed above or below its six-month average" /></ShotCard>
               <figcaption className="mt-2 text-sm text-slate-600 dark:text-slate-400">Deviation shows which months beat your average.</figcaption>
             </figure>
+          </div>
+        </section>
+
+        {/* Install */}
+        <section id="app" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-32">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-6 py-10 sm:px-12 sm:py-14 grid md:grid-cols-[1.15fr_1fr] gap-10 md:gap-12 items-center">
+            <div>
+              <SectionHeading eyebrow="Get the app" icon={<Download className="w-4 h-4" />} title="Install it, and it's always one tap away.">
+                Numbers Go Up installs straight from your browser on iPhone, Android, Mac, Windows and Chromebook. No app store, no account, nothing to update by hand.
+              </SectionHeading>
+              <ul className="mt-8 grid sm:grid-cols-2 gap-x-6 gap-y-5">
+                {appPerks.map(({ Icon, title, text }) => (
+                  <li key={title} className="flex gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-slate-900 dark:text-white">{title}</span>
+                      <span className="block text-sm text-slate-600 dark:text-slate-400">{text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
+                <InstallBadge className="self-start" />
+                <ul className="flex flex-wrap gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                  {['iPhone', 'iPad', 'Android', 'Mac', 'Windows', 'Chromebook'].map((p) => (
+                    <li key={p} className="rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5">{p}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <HomeScreenMock installed={installApp.isInstalled} />
           </div>
         </section>
 

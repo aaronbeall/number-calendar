@@ -19,6 +19,8 @@ import { toast } from 'sonner';
 import { useTheme } from './components/ThemeProvider';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useInstallApp } from './features/pwa/useInstallApp';
+import { InstallAppButton } from './features/pwa/InstallAppButton';
+import { AppIcon, InstalledChip } from './features/pwa/AppIcon';
 import { useCalendar } from './context/useCalendar';
 import { AchievementToast } from './features/achievements/AchievementToast';
 import { AchievementUnlockOverlay } from './features/achievements/AchievementUnlockOverlay';
@@ -356,6 +358,7 @@ export function AppHeader({
 
           {/* Right: Controls */}
           <div className="flex items-center gap-2 flex-shrink-0 flex-1 justify-end">
+            <InstallAppButton />
             <ThemeToggle />
             <UserMenu />
           </div>
@@ -485,6 +488,15 @@ export function UserMenu() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel className="text-xs text-slate-500 whitespace-normal leading-snug">
+            {installApp.isInstalled && (
+              <span className="mb-2 flex items-center gap-2 font-normal">
+                <AppIcon className="h-7 w-7" installed />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Numbers Go Up</span>
+                  <InstalledChip className="self-start" label={installApp.isStandalone ? 'Installed app' : 'Installed on this device'} />
+                </span>
+              </span>
+            )}
             This app is free. Your data stays on this device. No account required.
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
@@ -516,10 +528,11 @@ export function UserMenu() {
               Share
             </DropdownMenuItem>
           )}
-          {installApp.canInstall && (
+          {installApp.canExplain && (
             <DropdownMenuItem className="gap-2" onSelect={installApp.install}>
-              <AppWindow className="h-4 w-4 text-slate-500" />
+              <AppWindow className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               Install App
+              <span className="ml-auto rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">Offline</span>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
@@ -573,6 +586,7 @@ export function UserMenu() {
               <div className="flex items-center gap-3">
                 <BrandMark className="h-7 w-7" />
                 <DialogTitle>About Numbers Go Up</DialogTitle>
+                {installApp.isInstalled && <InstalledChip />}
               </div>
               {/* <div className="text-xs text-slate-500 dark:text-slate-400">
                 Version: {import.meta.env.VITE_APP_VERSION || 'Beta'}
