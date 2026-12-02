@@ -22,6 +22,7 @@ import { useAchievements } from './hooks/useAchievements';
 import { useSearchParamState } from './hooks/useSearchParamState';
 import { getCompletedAchievementsByDateKey } from './lib/goals';
 import { PwaPrompts } from './features/pwa/PwaPrompts';
+import { InstallBanner } from './features/pwa/InstallBanner';
 import { RouteHead } from './features/seo/RouteHead';
 
 // Every app page is split into its own chunk so the first load stays light.
@@ -61,6 +62,7 @@ function App() {
       </ErrorBoundary>
       <Toaster/>
       <PwaPrompts />
+      <InstallBanner />
     </TooltipProvider>
   );
 }

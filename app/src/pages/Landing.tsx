@@ -1,6 +1,7 @@
 import { UserMenu } from '@/AppHeader';
 import { AppFooter } from '@/components/AppFooter';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { InstallAppButton } from '@/features/pwa/InstallAppButton';
 import { BrandMark, BrandWordmark } from '@/components/brand/Brand';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Dataset } from '@/features/db/localdb';
@@ -151,6 +152,8 @@ function DatasetsLanding({
                 <Plus className="w-4 h-4" />
                 <span>New</span>
               </button>
+              {/* Phones get the install banner; the header is too narrow for another button next to the wordmark */}
+              <InstallAppButton className="hidden sm:inline-flex" />
               <ThemeToggle />
               <UserMenu />
             </div>
