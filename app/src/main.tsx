@@ -4,6 +4,7 @@ import './styles/global.css'
 import './styles/swipe-animations.css'
 import App from './App.tsx'
 import { ThemeProvider } from './components/ThemeProvider'
+import { UiPrefsEffects } from './components/UiPrefsEffects'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initInstallPrompt } from './features/pwa/install'
 
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <UiPrefsEffects />
         <App />
       </ThemeProvider>
     </QueryClientProvider>

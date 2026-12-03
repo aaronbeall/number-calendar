@@ -1,14 +1,9 @@
-import BuyMeACoffeeIcon from '@/assets/buymeacoffee.svg?react';
 import { BrandMark, BrandWordmark } from '@/components/brand/Brand';
-import PatreonIcon from '@/assets/patreon.svg?react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ChartNoAxesColumn, Download, Flag, Globe, Grid3X3, Info, List, Mail, Menu, Plus, RefreshCw, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
+import { Award, CalendarDays, CalendarIcon, ChartNoAxesColumn, Download, Flag, Grid3X3, List, Menu, Plus, Settings, Sparkles, Target, TrendingUp, Trophy, Upload } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Link,
@@ -16,18 +11,14 @@ import {
   useNavigate
 } from 'react-router-dom';
 import { toast } from 'sonner';
-import { useTheme } from './components/ThemeProvider';
-import { SHARE_URL, WEBSITE_URL } from './lib/site';
-import { ThemeToggle } from './components/ThemeToggle';
-import { useInstallApp } from './features/pwa/useInstallApp';
+import { UserMenu } from './features/user-menu/UserMenu';
+import { supportMailto } from './lib/site';
 import { InstallAppButton } from './features/pwa/InstallAppButton';
-import { AppIcon, InstalledChip } from './features/pwa/AppIcon';
 import { useCalendar } from './context/useCalendar';
 import { AchievementToast } from './features/achievements/AchievementToast';
 import { AchievementUnlockOverlay } from './features/achievements/AchievementUnlockOverlay';
 import type { Dataset } from './features/db/localdb';
 import { type NewAchievementResult, type UseAchievementsResult } from './hooks/useAchievements';
-import { usePreference } from './hooks/usePreference';
 import { getSeededColorTheme } from './lib/colors';
 import { getDatasetIcon } from './lib/dataset-icons';
 import { isCurrentWeek } from './lib/friendly-date';
@@ -360,7 +351,6 @@ export function AppHeader({
           {/* Right: Controls */}
           <div className="flex items-center gap-2 flex-shrink-0 flex-1 justify-end">
             <InstallAppButton />
-            <ThemeToggle />
             <UserMenu />
           </div>
         </div>
@@ -398,7 +388,7 @@ export function AppHeader({
               <Button type="button" variant="ghost">Close</Button>
             </DialogClose>
             <a
-              href="mailto:support@metamodernmonkey.com?subject=AI%20Insights"
+              href={supportMailto('AI Insights')}
               className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-700 hover:to-pink-700 transition-colors font-medium text-sm"
             >
               Send Feedback
@@ -416,328 +406,6 @@ export function AppHeader({
           }}
         />
       )}
-    </>
-  );
-}
-
-export function UserMenu() {
-  const { theme, setTheme } = useTheme();
-  const [reduceMotion, setReduceMotion] = usePreference("reduceMotion", false);
-  const [showTips, setShowTips] = usePreference("showTips", true);
-  const [openSync, setOpenSync] = useState(false);
-  const [openAbout, setOpenAbout] = useState(false);
-  const [openPreferences, setOpenPreferences] = useState(false);
-  const [openSubscribe, setOpenSubscribe] = useState(false);
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-  const installApp = useInstallApp();
-
-  const handleShare = async () => {
-    try {
-      await navigator.share({
-        title: 'Numbers Go Up',
-        text: 'A calendar for numberphiles - Track your daily numbers and visualize your progress!',
-        url: SHARE_URL,
-      });
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
-        console.error('Share failed:', err);
-      }
-    }
-  };
-
-  const handleSubscribeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus('loading');
-    setErrorMessage('');
-
-    try {
-      const response = await fetch('https://metamodernmonkey.com/api/subscribe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setStatus('error');
-        setErrorMessage(data.error || 'Something went wrong. Please try again.');
-        return;
-      }
-
-      setStatus('success');
-      setEmail('');
-      setTimeout(() => setStatus('idle'), 3000);
-    } catch (error) {
-      setStatus('error');
-      setErrorMessage('Something went wrong. Please try again.');
-      console.error('Subscribe error:', error);
-    }
-  };
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="User menu">
-            <User className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="text-xs text-slate-500 whitespace-normal leading-snug">
-            {installApp.isInstalled && (
-              <span className="mb-2 flex items-center gap-2 font-normal">
-                <AppIcon className="h-7 w-7" installed />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Numbers Go Up</span>
-                  <InstalledChip className="self-start" label={installApp.isStandalone ? 'Installed app' : 'Installed on this device'} />
-                </span>
-              </span>
-            )}
-            This app is free. Your data stays on this device. No account required.
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="gap-2" onSelect={() => setOpenPreferences(true)}>
-            <Settings className="h-4 w-4 text-slate-500" />
-            Preferences
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" onSelect={() => setOpenSync(true)}>
-            <RefreshCw className="h-4 w-4 text-slate-500" />
-            Sync Data
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" onSelect={() => setOpenAbout(true)}>
-            <Info className="h-4 w-4 text-slate-500" />
-            About
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" asChild>
-            <a href={WEBSITE_URL} className="flex w-full items-center gap-2">
-              <Globe className="h-4 w-4 text-slate-500" />
-              Website
-            </a>
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" asChild>
-            <a href="mailto:support@metamodernmonkey.com" className="flex w-full items-center gap-2">
-              <Mail className="h-4 w-4 text-slate-500" />
-              Contact Support
-            </a>
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" onSelect={() => setOpenSubscribe(true)}>
-            <Bell className="h-4 w-4 text-slate-500" />
-            Signup for Updates
-          </DropdownMenuItem>
-          {typeof navigator.share === 'function' && (
-            <DropdownMenuItem className="gap-2" onSelect={handleShare}>
-              <Share2 className="h-4 w-4 text-slate-500" />
-              Share
-            </DropdownMenuItem>
-          )}
-          {installApp.canExplain && (
-            <DropdownMenuItem className="gap-2" onSelect={installApp.install}>
-              <AppWindow className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Install App
-              <span className="ml-auto rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">Offline</span>
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="gap-2" asChild>
-            <a
-              href="https://patreon.com/metamodernmonkey"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center gap-2"
-            >
-              <PatreonIcon className="h-4 w-4 text-slate-500" /> Patreon
-            </a>
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" asChild>
-            <a
-              href="https://buymeacoffee.com/metamodernmonkey"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center gap-2"
-            >
-              <BuyMeACoffeeIcon className="h-4 w-4 text-slate-500" /> Buy Me a Coffee
-            </a>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {installApp.dialog}
-
-      {/* Sync Data Dialog */}
-      <Dialog open={openSync} onOpenChange={setOpenSync}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Sync Data</DialogTitle>
-            <DialogDescription>
-              Sync across devices is coming soon. For now, you can export and import your data from the dataset menu.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button">Close</Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* About Dialog */}
-      <Dialog open={openAbout} onOpenChange={setOpenAbout}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-3">
-                <BrandMark className="h-7 w-7" />
-                <DialogTitle>About Numbers Go Up</DialogTitle>
-                {installApp.isInstalled && <InstalledChip />}
-              </div>
-              {/* <div className="text-xs text-slate-500 dark:text-slate-400">
-                Version: {import.meta.env.VITE_APP_VERSION || 'Beta'}
-              </div> */}
-            </div>
-            <DialogDescription>
-              Numbers Go Up is crafted by
-              {' '}<a href="https://metamodernmonkey.com" target="_blank" rel="noopener noreferrer" className="underline font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Meta Modern Monkey</a>
-              {' '}for people who love numbers, calendars, and the motivation to keep improving — and to celebrate the wins that come with reaching your goals.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 text-sm text-slate-700 dark:text-slate-300">
-            <div className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
-              <p>
-                Privacy-first: all data is stored on your device. No accounts, no servers, no tracking.
-              </p>
-            </div>
-
-            <div className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
-              <p>
-                Free for any use. If you find it helpful, your support keeps it free for everyone.
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
-                  href="https://patreon.com/metamodernmonkey"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-2 py-1 rounded-md hover:bg-pink-50 dark:hover:bg-pink-900/20 transition-colors"
-                >
-                  <PatreonIcon className="h-4 w-4 text-pink-600" />
-                  <span className="font-medium">Become a Patreon Member</span>
-                </a>
-                <a
-                  href="https://buymeacoffee.com/metamodernmonkey"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-2 py-1 rounded-md hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors"
-                >
-                  <BuyMeACoffeeIcon className="h-4 w-4 text-yellow-600" />
-                  <span className="font-medium">Buy Me a Coffee</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>&copy; {new Date().getFullYear()} <a href="https://metamodernmonkey.com" target="_blank" rel="noopener noreferrer" className="underline font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Meta Modern Monkey</a></span>
-              <a href="mailto:support@metamodernmonkey.com" className="underline hover:text-blue-600 dark:hover:text-blue-400 transition-colors">support@metamodernmonkey.com</a>
-            </div>
-
-            
-          </div>
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button">Close</Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Preferences Dialog */}
-      <Dialog open={openPreferences} onOpenChange={setOpenPreferences}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Preferences</DialogTitle>
-            <DialogDescription>Customize your experience.</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="pref-theme" className="text-sm">Theme</Label>
-              <div className="flex items-center gap-2">
-                <Button variant={theme === 'light' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTheme('light')}>Light</Button>
-                <Button variant={theme === 'dark' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTheme('dark')}>Dark</Button>
-                <Button variant={theme === 'system' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTheme('system')}>System</Button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <Label htmlFor="pref-motion" className="text-sm">Reduce Motion</Label>
-              <Switch id="pref-motion" checked={reduceMotion} onCheckedChange={setReduceMotion} />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <Label htmlFor="pref-tips" className="text-sm">Show Tips</Label>
-              <Switch id="pref-tips" checked={showTips} onCheckedChange={setShowTips} />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="default">Done</Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Subscribe Dialog */}
-      <Dialog open={openSubscribe} onOpenChange={setOpenSubscribe}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Subscribe for Updates</DialogTitle>
-            <DialogDescription>
-              Get occasional updates about new features.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubscribeSubmit} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="subscribe-email" className="text-sm">Email</Label>
-              <Input 
-                id="subscribe-email" 
-                type="email" 
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={status === 'loading'}
-              />
-            </div>
-            {status === 'error' && (
-              <div className="rounded-md bg-red-50 dark:bg-red-900/20 p-3 text-sm text-red-700 dark:text-red-400">
-                {errorMessage}
-              </div>
-            )}
-            {status === 'success' && (
-              <div className="rounded-md bg-green-50 dark:bg-green-900/20 p-3 text-sm text-green-700 dark:text-green-400">
-                Successfully subscribed! Check your email for confirmation.
-              </div>
-            )}
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button 
-                type="submit" 
-                disabled={status === 'loading' || !email}
-              >
-                {status === 'loading' ? 'Subscribing...' : 'Subscribe'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
