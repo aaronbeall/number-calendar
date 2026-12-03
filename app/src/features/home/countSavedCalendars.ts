@@ -7,12 +7,12 @@ const DB_NAME = 'number-calendar';
  *
  * It never creates or upgrades the database: opening an IndexedDB database that doesn't exist yet
  * would create an empty version 1, and the app's migrations would then skip creating its stores.
- * So it only opens the database once `indexedDB.databases()` says it exists, and answers 0 when it
- * can't tell.
+ * So it only opens the database once `indexedDB.databases()` says it exists. Answers null when it
+ * can't tell (no `indexedDB.databases()`, storage blocked, or an error).
  */
-export async function countSavedCalendars(): Promise<number> {
+export async function countSavedCalendars(): Promise<number | null> {
   try {
-    if (typeof indexedDB === 'undefined' || !indexedDB.databases) return 0;
+    if (typeof indexedDB === 'undefined' || !indexedDB.databases) return null;
     const dbs = await indexedDB.databases();
     if (!dbs.some(d => d.name === DB_NAME)) return 0;
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -33,6 +33,6 @@ export async function countSavedCalendars(): Promise<number> {
       db.close();
     }
   } catch {
-    return 0;
+    return null;
   }
 }

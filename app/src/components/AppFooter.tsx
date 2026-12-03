@@ -1,5 +1,6 @@
 import BuyMeACoffeeIcon from '@/assets/buymeacoffee.svg?react';
 import PatreonIcon from '@/assets/patreon.svg?react';
+import { SHARE_URL } from '@/lib/site';
 import { Share2 } from 'lucide-react';
 
 export function AppFooter() {
@@ -8,7 +9,7 @@ export function AppFooter() {
       await navigator.share({
         title: 'Numbers Go Up',
         text: 'A calendar for numberphiles - Track your daily numbers and visualize your progress!',
-        url: window.location.href,
+        url: SHARE_URL,
       });
     } catch (err) {
       // User cancelled or share failed

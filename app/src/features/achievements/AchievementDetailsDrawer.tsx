@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { SHARE_URL } from '@/lib/site';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -168,7 +169,7 @@ export function AchievementDetailsDrawer({ open, onOpenChange, result, onEditGoa
         : inProgress || currentProgress > 0
           ? `I'm working on ${period} goal in Numbers Go Up!`
           : `I just set $${period} goal in Numbers Go Up!`;
-      const shareUrl = 'https://numbersgoup.app';
+      const shareUrl = SHARE_URL;
 
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({

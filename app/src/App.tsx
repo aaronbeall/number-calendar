@@ -12,6 +12,7 @@ import {
 } from 'react-router-dom';
 import { AppHeader } from './AppHeader';
 import { AppFooter } from './components/AppFooter';
+import { setStoredCalendarCount } from './lib/site';
 import { ErrorState } from './components/PageStates';
 import { Skeleton } from './components/ui/skeleton';
 import { Spinner } from './components/ui/spinner';
@@ -76,6 +77,11 @@ function AppLayout() {
   const [duplicateDialog, setDuplicateDialog] = useSearchParamState("duplicate", "");
   const [exportDateRange, setExportDateRange] = useState<{ startDate: string; endDate: string } | undefined>(undefined);
   const navigate = useNavigate();
+
+  // Mirror the calendar count for the homepage, which uses it to send returning visitors straight here.
+  useEffect(() => {
+    if (!datasetsLoading) setStoredCalendarCount(datasets.length);
+  }, [datasets.length, datasetsLoading]);
 
   const editingDataset = datasets.find(dataset => dataset.id === datasetDialog);
 
