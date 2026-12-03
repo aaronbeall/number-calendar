@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
+    <!-- Returning visitors (calendars saved in this browser) go straight to the app before anything
+         paints. "?home" shows the homepage anyway; the app's Website menu item links there.
+         The key must match CALENDAR_COUNT_KEY in src/lib/site.ts. Crawlers have no saved data. -->
+    <script>
+      try {
+        if (Number(localStorage.getItem('ngu.calendarCount')) > 0 && !new URLSearchParams(location.search).has('home')) {
+          location.replace('%BASE_URL%app/');
+        }
+      } catch (e) {}
+    </script>
+
     <!-- Apply the saved theme before first paint so dark-mode visitors don't see a white flash -->
     <script>
       try {

@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ChartNoAxesColumn, Download, Flag, Grid3X3, Info, List, Mail, Menu, Plus, RefreshCw, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
+import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ChartNoAxesColumn, Download, Flag, Globe, Grid3X3, Info, List, Mail, Menu, Plus, RefreshCw, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Link,
@@ -17,6 +17,7 @@ import {
 } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTheme } from './components/ThemeProvider';
+import { SHARE_URL, WEBSITE_URL } from './lib/site';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useInstallApp } from './features/pwa/useInstallApp';
 import { InstallAppButton } from './features/pwa/InstallAppButton';
@@ -437,7 +438,7 @@ export function UserMenu() {
       await navigator.share({
         title: 'Numbers Go Up',
         text: 'A calendar for numberphiles - Track your daily numbers and visualize your progress!',
-        url: window.location.href,
+        url: SHARE_URL,
       });
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
@@ -511,6 +512,12 @@ export function UserMenu() {
           <DropdownMenuItem className="gap-2" onSelect={() => setOpenAbout(true)}>
             <Info className="h-4 w-4 text-slate-500" />
             About
+          </DropdownMenuItem>
+          <DropdownMenuItem className="gap-2" asChild>
+            <a href={WEBSITE_URL} className="flex w-full items-center gap-2">
+              <Globe className="h-4 w-4 text-slate-500" />
+              Website
+            </a>
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2" asChild>
             <a href="mailto:support@metamodernmonkey.com" className="flex w-full items-center gap-2">
