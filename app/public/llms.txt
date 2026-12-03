@@ -16,9 +16,11 @@
 - [Numbers Go Up](https://numbersgoup.app/): the homepage
 - [Open the app](https://numbersgoup.app/app): the app itself, no sign-up
 - [Meta Modern Monkey](https://metamodernmonkey.com): the maker
-- [Support](mailto:support@metamodernmonkey.com)
+- [Terms of Service](https://numbersgoup.app/terms)
+- [Privacy Policy](https://numbersgoup.app/privacy)
+- [Support](mailto:support@numbersgoup.app)
 
 ## Notes for agents
 
-- Only the homepage is public. The app lives under `/app/`, and its pages show data stored in each visitor's own browser, so they are empty for anyone else.
+- Only the homepage and the legal pages are public. The app lives under `/app/`, and its pages show data stored in each visitor's own browser, so they are empty for anyone else.
 - There is no API and no server-side user data.

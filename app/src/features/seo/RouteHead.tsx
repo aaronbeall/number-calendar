@@ -2,8 +2,8 @@ import { useDataset } from '@/features/db/useDatasetData';
 import { useEffect } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 
-export const SITE_URL = 'https://numbersgoup.app';
-export const SITE_NAME = 'Numbers Go Up';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
+
 
 const datasetPageTitles: Record<string, string> = {
   '': 'Calendar',

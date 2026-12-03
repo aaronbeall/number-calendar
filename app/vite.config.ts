@@ -9,8 +9,8 @@ import type { Plugin } from 'vite'
 const SITE_URL = 'https://numbersgoup.app'
 
 /**
- * Writes sitemap.xml at build time. Only the homepage is listed: the app under /app shows data that
- * lives in the visitor's own browser, so there's nothing for search engines to index there.
+ * Writes sitemap.xml at build time. The homepage and legal pages are listed; the app under /app shows
+ * data that lives in the visitor's own browser, so there's nothing for search engines to index there.
  */
 function sitemap(): Plugin {
   return {
@@ -18,7 +18,11 @@ function sitemap(): Plugin {
     apply: 'build',
     generateBundle() {
       const lastmod = new Date().toISOString().slice(0, 10)
-      const pages = [{ path: '/', changefreq: 'weekly', priority: '1.0' }]
+      const pages = [
+        { path: '/', changefreq: 'weekly', priority: '1.0' },
+        { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+        { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+      ]
       const urls = pages.map(p => [
         '  <url>',
         `    <loc>${SITE_URL}${p.path}</loc>`,
@@ -60,9 +64,9 @@ function appShellFallback(): Plugin {
 }
 
 /**
- * Files only the homepage uses (its JS, CSS and screenshots), so the service worker can leave them
- * out: the PWA is the app alone. Filled at build time from the bundle graph, read by the workbox
- * manifestTransforms below, which runs after the bundle is written.
+ * Files only the public pages use (the homepage's and legal pages' JS, CSS and screenshots), so the
+ * service worker can leave them out: the PWA is the app alone. Filled at build time from the bundle
+ * graph, read by the workbox manifestTransforms below, which runs after the bundle is written.
  */
 const homeOnlyFiles = new Set<string>()
 
@@ -74,7 +78,7 @@ function collectHomeOnlyFiles(): Plugin {
     generateBundle(_options, bundle) {
       const chunks = Object.values(bundle).filter(f => f.type === 'chunk')
       const byName = new Map(chunks.map(c => [c.fileName, c]))
-      const reachable = (entryName: string) => {
+      const reachable = (root: (typeof chunks)[number]) => {
         const files = new Set<string>()
         const visit = (name: string) => {
           const chunk = byName.get(name)
@@ -84,15 +88,18 @@ function collectHomeOnlyFiles(): Plugin {
           chunk.viteMetadata?.importedCss.forEach(c => files.add(c))
           ;[...chunk.imports, ...chunk.dynamicImports].forEach(visit)
         }
-        // Entry chunks are named after the rollupOptions.input keys.
-        const root = chunks.find(c => c.isEntry && c.name === entryName)
-        if (root) visit(root.fileName)
+        visit(root.fileName)
         return files
       }
-      const home = reachable('home')
-      const app = reachable('app')
+      // Entry chunks are named after the rollupOptions.input keys. Every entry but the app is a public page.
+      const entries = chunks.filter(c => c.isEntry)
+      const appEntry = entries.find(c => c.name === 'app')
+      const app = appEntry ? reachable(appEntry) : new Set<string>()
       homeOnlyFiles.clear()
-      home.forEach(f => { if (!app.has(f)) homeOnlyFiles.add(f) })
+      for (const page of entries) {
+        if (page === appEntry) continue
+        reachable(page).forEach(f => { if (!app.has(f)) homeOnlyFiles.add(f) })
+      }
     },
   }
 }
@@ -105,6 +112,8 @@ export default defineConfig({
       input: {
         home: path.resolve(__dirname, 'index.html'),
         app: path.resolve(__dirname, 'app/index.html'),
+        terms: path.resolve(__dirname, 'terms.html'),
+        privacy: path.resolve(__dirname, 'privacy.html'),
       },
     },
   },
@@ -126,11 +135,11 @@ export default defineConfig({
       scope: `${process.env.VITE_BASE || '/'}app/`,
       workbox: {
         // Precache the whole app (every route chunk and icons) so it runs fully offline after the
-        // first visit. All user data is already local in IndexedDB. The homepage's HTML and its own
-        // JS, CSS and screenshots are left out.
+        // first visit. All user data is already local in IndexedDB. The homepage's and legal pages' HTML
+        // and their own JS, CSS and screenshots are left out.
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,woff2}'],
         // Manifest screenshots and the social image are only fetched by browsers and crawlers.
-        globIgnores: ['index.html', '404.html', 'screenshots/**', 'og-image.jpg'],
+        globIgnores: ['index.html', '404.html', 'terms.html', 'privacy.html', 'screenshots/**', 'og-image.jpg'],
         manifestTransforms: [
           async entries => ({ manifest: entries.filter(e => !homeOnlyFiles.has(e.url)), warnings: [] }),
         ],

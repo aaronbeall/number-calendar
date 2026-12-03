@@ -1,5 +1,6 @@
 import BuyMeACoffeeIcon from '@/assets/buymeacoffee.svg?react';
 import PatreonIcon from '@/assets/patreon.svg?react';
+import { PRIVACY_URL, TERMS_URL } from '@/lib/site';
 import { Share2 } from 'lucide-react';
 
 export function AppFooter() {
@@ -59,6 +60,11 @@ export function AppFooter() {
             </button>
           )}
         </div>
+
+        <nav aria-label="Legal" className="flex items-center justify-center gap-3 sm:border-l sm:border-slate-300 sm:dark:border-slate-700 sm:pl-2 sm:ml-2">
+          <a href={TERMS_URL} className="hover:text-blue-500 hover:underline transition-colors">Terms</a>
+          <a href={PRIVACY_URL} className="hover:text-blue-500 hover:underline transition-colors">Privacy</a>
+        </nav>
       </div>
     </footer>
   );
