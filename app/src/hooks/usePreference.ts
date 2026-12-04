@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { UI_STATE_EVENT } from "@/lib/ui-state";
 
 
 // Safe JSON parse for localStorage values
@@ -57,8 +58,19 @@ export function usePreference<T>(key: string, initialValue: T | (() => T)) {
         setValue((prev) => parseStoredValue<T>(event.newValue, prev));
       }
     };
+    // Same-tab resets from lib/ui-state (e.g. "Reset preferences") remove keys directly
+    const handleReset = (event: Event) => {
+      const keys = (event as CustomEvent<{ keys: string[] }>).detail?.keys ?? [];
+      if (keys.includes(keyRef.current)) {
+        setValue(getInitial(keyRef.current, initialValueRef.current));
+      }
+    };
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+    window.addEventListener(UI_STATE_EVENT, handleReset);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(UI_STATE_EVENT, handleReset);
+    };
   }, []);
 
   return [value, setValue] as const;

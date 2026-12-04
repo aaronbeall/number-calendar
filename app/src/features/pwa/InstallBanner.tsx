@@ -4,6 +4,8 @@ import { AppIcon } from './AppIcon';
 import { installedPlaceName } from './install';
 import { isBannerSnoozed, MIN_VISITS, recordVisit, snoozeBanner } from './nudge';
 import { useInstallApp } from './useInstallApp';
+import { usePreference } from '@/hooks/usePreference';
+import { UI_PREFS } from '@/lib/ui-state';
 
 /** Wait a moment after the app opens, so the banner doesn't compete with the first look at the data. */
 const SHOW_DELAY_MS = 4000;
@@ -21,14 +23,16 @@ export function InstallBanner() {
     const visits = recordVisit();
     return requested || (visits >= MIN_VISITS && !isBannerSnoozed());
   });
+  // Turning off "Tips and suggestions" in Preferences hides the unasked-for banner (?install still shows it)
+  const [showTips] = usePreference(UI_PREFS.showTips.key, UI_PREFS.showTips.default);
   const [visible, setVisible] = useState(false);
   const [closed, setClosed] = useState(false);
 
   useEffect(() => {
-    if (!eligible || !installApp.canInstall || closed) return;
+    if (!eligible || !installApp.canInstall || closed || (!showTips && !requested)) return;
     const timer = setTimeout(() => setVisible(true), requested ? 300 : SHOW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [eligible, installApp.canInstall, closed, requested]);
+  }, [eligible, installApp.canInstall, closed, requested, showTips]);
 
   useEffect(() => {
     if (!requested) return;
@@ -46,7 +50,7 @@ export function InstallBanner() {
 
   return (
     <>
-      {visible && installApp.canInstall && (
+      {visible && installApp.canInstall && (showTips || requested) && (
         <div
           role="dialog"
           aria-labelledby="install-banner-title"

@@ -2,9 +2,10 @@
  * When to show the install banner: from the second visit (a new browser session counts as a visit),
  * and not again for a while after someone says "Not now".
  */
+import { dismissHint, getHintDismissedAt } from '@/lib/ui-state';
+
 const VISITS_KEY = 'ngu:visits';
 const SESSION_KEY = 'ngu:visit-counted';
-const DISMISSED_KEY = 'ngu:install-banner-dismissed-at';
 
 export const MIN_VISITS = 2;
 export const SNOOZE_DAYS = 21;
@@ -25,12 +26,11 @@ export function recordVisit(): number {
 }
 
 export function isBannerSnoozed(now = Date.now()) {
-  return safe(() => {
-    const at = Number(localStorage.getItem(DISMISSED_KEY) || 0);
-    return at > 0 && now - at < SNOOZE_DAYS * 24 * 60 * 60 * 1000;
-  }, false);
+  const at = getHintDismissedAt('installBanner');
+  return at != null && now - at < SNOOZE_DAYS * 24 * 60 * 60 * 1000;
 }
 
+/** "Not now" on the banner. Preferences > Reset hints clears it. */
 export function snoozeBanner() {
-  safe(() => localStorage.setItem(DISMISSED_KEY, String(Date.now())), undefined);
+  dismissHint('installBanner');
 }
