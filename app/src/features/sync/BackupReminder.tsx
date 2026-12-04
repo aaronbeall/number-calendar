@@ -5,10 +5,10 @@ import { getRelativeTime } from '@/lib/utils';
 import { DatabaseBackup, Download, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { downloadBackup } from './backup';
+import { downloadSyncFile } from './actions';
 import { getLastBackupAt, noteHasData, shouldRemindToBackup, snoozeBackupReminder } from './backup-status';
 
-const BackupDialog = lazy(() => import('./BackupDialog').then(m => ({ default: m.BackupDialog })));
+const SyncDialog = lazy(() => import('./SyncDialog').then(m => ({ default: m.SyncDialog })));
 
 /** Wait until the person has had a look at their numbers before asking. */
 const SHOW_DELAY_MS = 8000;
@@ -49,8 +49,8 @@ export function BackupReminder() {
   const backUpNow = async () => {
     setBusy(true);
     try {
-      const { fileName } = await downloadBackup();
-      toast.success('Backup downloaded', { description: `${fileName}. Keep it somewhere safe, like a cloud drive or email.` });
+      const { fileName } = await downloadSyncFile();
+      toast.success('Sync file downloaded', { description: `${fileName} is also a full backup. Keep it somewhere safe, like a cloud drive or email.` });
       setVisible(false);
     } catch (err) {
       console.error('Backup failed', err);
@@ -86,7 +86,7 @@ export function BackupReminder() {
               <p className="mt-1 text-sm leading-snug text-slate-600 dark:text-slate-400">
                 {lastBackupAt
                   ? <>Your last backup was {getRelativeTime(lastBackupAt)}. Your numbers live only in this browser, so save a new copy somewhere safe.</>
-                  : <>Your numbers live only in this browser. Save a backup file somewhere safe in case it's ever cleared.</>}
+                  : <>Your numbers live only in this browser. Save a sync file somewhere safe. It's a full backup, and it brings your numbers to another device.</>}
               </p>
             </div>
           </div>
@@ -113,7 +113,7 @@ export function BackupReminder() {
       )}
       {dialogOpen && (
         <Suspense fallback={null}>
-          <BackupDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+          <SyncDialog open={dialogOpen} onOpenChange={setDialogOpen} />
         </Suspense>
       )}
     </>

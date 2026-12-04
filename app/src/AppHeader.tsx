@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ChartNoAxesColumn, DatabaseBackup, Download, Flag, Grid3X3, Info, List, Mail, Menu, Plus, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
+import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ArrowDownUp, ChartNoAxesColumn, Download, Flag, Grid3X3, Info, List, Mail, Menu, Plus, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Link,
@@ -33,7 +33,7 @@ import { isCurrentWeek } from './lib/friendly-date';
 import { sortGoalResults, type AchievementResult, type GoalResults } from './lib/goals';
 import { getRelativeTime } from './lib/utils';
 
-const BackupDialog = lazy(() => import('./features/backup/BackupDialog').then(m => ({ default: m.BackupDialog })));
+const SyncDialog = lazy(() => import('./features/sync/SyncDialog').then(m => ({ default: m.SyncDialog })));
 
 export function AppHeader({
   currentDataset,
@@ -425,7 +425,7 @@ export function UserMenu() {
   const { theme, setTheme } = useTheme();
   const [reduceMotion, setReduceMotion] = usePreference("reduceMotion", false);
   const [showTips, setShowTips] = usePreference("showTips", true);
-  const [openBackup, setOpenBackup] = useState(false);
+  const [openSync, setOpenSync] = useState(false);
   const [openAbout, setOpenAbout] = useState(false);
   const [openPreferences, setOpenPreferences] = useState(false);
   const [openSubscribe, setOpenSubscribe] = useState(false);
@@ -506,9 +506,9 @@ export function UserMenu() {
             <Settings className="h-4 w-4 text-slate-500" />
             Preferences
           </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" onSelect={() => setOpenBackup(true)}>
-            <DatabaseBackup className="h-4 w-4 text-slate-500" />
-            Backup &amp; Restore
+          <DropdownMenuItem className="gap-2" onSelect={() => setOpenSync(true)}>
+            <ArrowDownUp className="h-4 w-4 text-slate-500" />
+            Sync &amp; Backup
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2" onSelect={() => setOpenAbout(true)}>
             <Info className="h-4 w-4 text-slate-500" />
@@ -563,9 +563,9 @@ export function UserMenu() {
 
       {installApp.dialog}
 
-      {openBackup && (
+      {openSync && (
         <Suspense fallback={null}>
-          <BackupDialog open={openBackup} onOpenChange={setOpenBackup} />
+          <SyncDialog open={openSync} onOpenChange={setOpenSync} />
         </Suspense>
       )}
 
