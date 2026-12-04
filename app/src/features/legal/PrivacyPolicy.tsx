@@ -18,7 +18,6 @@ export function PrivacyPolicy() {
         <ul>
           <li>There are no accounts. Everything you enter is saved in your own browser, on your own device. We never receive it.</li>
           <li>We use Google Analytics to count visits and see which pages get used. It doesn't see the numbers you enter.</li>
-          <li>If you sign up for email updates, we keep your email address with our email provider, EmailOctopus, so we can send them. You can unsubscribe at any time.</li>
           <li>We don't sell your information, and we don't show ads.</li>
         </ul>
       </LegalSummary>
@@ -85,20 +84,6 @@ export function PrivacyPolicy() {
           <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses this information</a>.
         </p>
 
-        <h3>Email updates</h3>
-        <p>
-          If you choose to sign up for email updates, we collect your email address and the date you
-          signed up. We send it to EmailOctopus, the service we use to store our mailing list and send
-          the emails. EmailOctopus may also record whether an email was delivered and opened and which
-          links were clicked, which helps us know whether the updates are useful.
-        </p>
-        <p>
-          We use your address only to send news about Numbers Go Up. Every email has an unsubscribe
-          link, and you can also ask us to remove you at <SupportEmail subject="Unsubscribe" />. See{' '}
-          <a href="https://emailoctopus.com/legal/privacy" target="_blank" rel="noopener noreferrer">EmailOctopus’s privacy policy</a>{' '}
-          for how they handle data.
-        </p>
-
         <h3>Emails you send us</h3>
         <p>
           If you write to us, we receive your email address and whatever you include in the message.
@@ -135,7 +120,6 @@ export function PrivacyPolicy() {
         <ul>
           <li>run, secure and fix the site and app;</li>
           <li>understand which features are used, so we can improve them;</li>
-          <li>send email updates to people who asked for them;</li>
           <li>answer questions and support requests;</li>
           <li>meet legal obligations.</li>
         </ul>
@@ -145,9 +129,8 @@ export function PrivacyPolicy() {
         </p>
         <p>
           If you’re in the European Economic Area, the UK or Switzerland, the legal bases we rely on
-          are your consent (for email updates, which you can withdraw at any time by unsubscribing) and
-          our legitimate interests in running, securing and improving a free app (for analytics, hosting
-          and support emails).
+          is our legitimate interest in running, securing and improving a free app (for analytics,
+          hosting and support emails).
         </p>
       </LegalSection>
 
@@ -172,7 +155,6 @@ export function PrivacyPolicy() {
       <LegalSection id="retention" title="How long we keep information">
         <ul>
           <li>Analytics data is kept by Google Analytics for no more than 14 months, then deleted automatically.</li>
-          <li>Your email address stays on our mailing list until you unsubscribe or ask us to remove it.</li>
           <li>Support emails are kept as long as needed to help you and for our records.</li>
           <li>Your calendar data stays on your device until you delete it; we never hold it.</li>
         </ul>
@@ -187,7 +169,7 @@ export function PrivacyPolicy() {
           <li>tell you what personal information we hold about you, and give you a copy;</li>
           <li>correct it;</li>
           <li>delete it;</li>
-          <li>restrict or object to how we use it, including withdrawing consent;</li>
+          <li>restrict or object to how we use it;</li>
           <li>move it to another service.</li>
         </ul>
         <p>
@@ -225,7 +207,7 @@ export function PrivacyPolicy() {
         <p>
           Numbers Go Up isn’t directed to children under 13 (or under 16 in the European Economic Area
           and the UK), and we don’t knowingly collect personal information from them. If you believe a
-          child has signed up for email updates, contact us and we’ll remove the address.
+          child has sent us personal information, contact us and we’ll delete it.
         </p>
       </LegalSection>
 
@@ -234,7 +216,7 @@ export function PrivacyPolicy() {
           If we change how we handle information, we’ll update this page and its effective date. If we
           ever add a feature that sends your calendar data off your device, such as syncing between
           devices, it will be optional, we’ll explain it here first, and we’ll ask before turning it on.
-          For significant changes we’ll also give notice in the app or by email to subscribers.
+          For significant changes we’ll also give notice in the app.
         </p>
       </LegalSection>
 

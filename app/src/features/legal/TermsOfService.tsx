@@ -89,14 +89,6 @@ export function TermsOfService() {
         </p>
       </LegalSection>
 
-      <LegalSection id="email-updates" title="Email updates">
-        <p>
-          If you sign up for email updates, we’ll send you occasional news about Numbers Go Up. You can
-          unsubscribe at any time with the link in any email. How we handle your address is described
-          in our <a href={PRIVACY_URL}>Privacy Policy</a>.
-        </p>
-      </LegalSection>
-
       <LegalSection id="support" title="Supporting the app">
         <p>
           You can choose to support Numbers Go Up through third-party services such as Patreon or Buy Me
@@ -109,8 +101,8 @@ export function TermsOfService() {
 
       <LegalSection id="third-parties" title="Third-party services and links">
         <p>
-          The app relies on and links to services run by others, such as hosting, fonts, analytics and
-          email. We aren’t responsible for third-party services or websites, and your use of them is
+          The app relies on and links to services run by others, such as hosting, fonts and
+          analytics. We aren’t responsible for third-party services or websites, and your use of them is
           subject to their own terms and policies.
         </p>
       </LegalSection>
