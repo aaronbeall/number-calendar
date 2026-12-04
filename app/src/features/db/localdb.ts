@@ -541,3 +541,8 @@ export async function findMostRecentPopulatedMonthBefore(datasetId: string, befo
   }
   return null;
 }
+/** How many days have numbers, across all datasets. Cheap enough to call at startup. */
+export async function countEntries(): Promise<number> {
+  const db = await getDb();
+  return await db.count('entries');
+}
