@@ -541,3 +541,54 @@ export async function findMostRecentPopulatedMonthBefore(datasetId: string, befo
   }
   return null;
 }
+// Whole-database backup and restore
+
+/** Every object store, in the order a backup lists them. */
+export const BACKUP_STORE_NAMES = ['datasets', 'entries', 'notes', 'images', 'goals', 'achievements'] as const;
+export type BackupStoreName = typeof BACKUP_STORE_NAMES[number];
+export type StoreRecords = Record<BackupStoreName, unknown[]>;
+
+/** The schema version of the database this code opens, written into backups. */
+export const DB_SCHEMA_VERSION = DB_VERSION;
+
+/** Reads every record of every store in one transaction, so the snapshot is consistent. */
+export async function readAllStores(): Promise<StoreRecords> {
+  const db = await getDb();
+  const tx = db.transaction([...BACKUP_STORE_NAMES], 'readonly');
+  const result = {} as StoreRecords;
+  for (const name of BACKUP_STORE_NAMES) {
+    result[name] = await tx.objectStore(name).getAll();
+  }
+  await tx.done;
+  return result;
+}
+
+/**
+ * Replaces everything on this device with the given records, in one transaction: if any write fails,
+ * nothing changes.
+ */
+export async function replaceAllStores(records: StoreRecords): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction([...BACKUP_STORE_NAMES], 'readwrite');
+  try {
+    for (const name of BACKUP_STORE_NAMES) {
+      const store = tx.objectStore(name);
+      await store.clear();
+      for (const record of records[name]) {
+        await store.put(record);
+      }
+    }
+  } catch (err) {
+    try { tx.abort(); } catch { /* already aborted by the failed request */ }
+    // Wait for the abort to settle, then report the original error
+    await tx.done.catch(() => undefined);
+    throw err;
+  }
+  await tx.done;
+}
+
+/** How many days have numbers, across all datasets. Cheap enough to call at startup. */
+export async function countEntries(): Promise<number> {
+  const db = await getDb();
+  return await db.count('entries');
+}

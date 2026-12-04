@@ -34,3 +34,14 @@ export function isBannerSnoozed(now = Date.now()) {
 export function snoozeBanner() {
   safe(() => localStorage.setItem(DISMISSED_KEY, String(Date.now())), undefined);
 }
+
+const SHOWN_KEY = 'ngu:install-banner-shown';
+
+/** Other gentle prompts (like the backup reminder) wait for another session once the install banner has shown. */
+export function markInstallBannerShown() {
+  safe(() => sessionStorage.setItem(SHOWN_KEY, '1'), undefined);
+}
+
+export function installBannerShownThisSession() {
+  return safe(() => sessionStorage.getItem(SHOWN_KEY) === '1', false);
+}
