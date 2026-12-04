@@ -37,11 +37,3 @@ export function setStoredCalendarCount(count: number) {
     // storage blocked: the homepage just won't redirect
   }
 }
-
-/**
- * EmailOctopus inline form that "Sign up for updates" posts to. It's the form's embed script URL
- * without ".js" (Grow > Forms > your inline form > embed code). Posting to the form keeps the API key
- * off the client. The form's hidden reCAPTCHA must be turned off in its Settings, or posts are refused.
- * Empty means not set up yet: the signup dialog says so instead of pretending to subscribe.
- */
-export const UPDATES_SIGNUP_FORM_URL = '';

@@ -8,9 +8,8 @@ describe('ui-state', () => {
   it('dismisses and resets hints', () => {
     expect(getDismissedHints()).toEqual([]);
     dismissHint('installBanner');
-    dismissHint('updatesSignup');
     expect(isHintDismissed('installBanner')).toBe(true);
-    expect(getDismissedHints()).toHaveLength(2);
+    expect(getDismissedHints()).toEqual(['installBanner']);
     resetHints();
     expect(getDismissedHints()).toEqual([]);
   });

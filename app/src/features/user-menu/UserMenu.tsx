@@ -13,19 +13,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from '@/components/ThemeProvider';
 import { AppIcon, InstalledChip } from '@/features/pwa/AppIcon';
 import { useInstallApp } from '@/features/pwa/useInstallApp';
-import { isUpdatesSignupConfigured, subscribeToUpdates } from '@/features/updates/subscribe';
-import { useHint } from '@/hooks/useHint';
 import { usePreference } from '@/hooks/usePreference';
 import { PRIVACY_URL, SHARE_URL, SUPPORT_EMAIL, supportMailto, TERMS_URL, WEBSITE_URL } from '@/lib/site';
 import { getDismissedHints, resetHints, resetPreferences, UI_PREFS, UI_STATE_EVENT } from '@/lib/ui-state';
 import { cn } from '@/lib/utils';
-import { AppWindow, Bell, Check, Globe, Heart, Info, Lightbulb, LifeBuoy, RefreshCw, RotateCcw, Settings2, Share2, User, Waves } from 'lucide-react';
+import { AppWindow, Globe, Heart, Info, Lightbulb, LifeBuoy, RefreshCw, RotateCcw, Settings2, Share2, User, Waves } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
@@ -39,9 +36,7 @@ export function UserMenu() {
   const [openSync, setOpenSync] = useState(false);
   const [openAbout, setOpenAbout] = useState(false);
   const [openPreferences, setOpenPreferences] = useState(false);
-  const [openSubscribe, setOpenSubscribe] = useState(false);
   const installApp = useInstallApp();
-  const signup = useHint('updatesSignup');
 
   const handleShare = async () => {
     try {
@@ -119,11 +114,6 @@ export function UserMenu() {
 
           <DropdownMenuGroup>
             <DropdownMenuLabel className={groupLabel}>Stay in touch</DropdownMenuLabel>
-            <DropdownMenuItem className="gap-2.5" onSelect={() => setOpenSubscribe(true)}>
-              <Bell className={itemIcon} />
-              Get updates by email
-              {signup.dismissed && <Check className="ml-auto h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-label="Signed up" />}
-            </DropdownMenuItem>
             <DropdownMenuItem className="gap-2.5" asChild>
               <a href={supportMailto()} className="flex w-full items-center">
                 <LifeBuoy className={itemIcon} />
@@ -174,7 +164,6 @@ export function UserMenu() {
       {installApp.dialog}
 
       <PreferencesDialog open={openPreferences} onOpenChange={setOpenPreferences} />
-      <SubscribeDialog open={openSubscribe} onOpenChange={setOpenSubscribe} />
 
       {/* Sync Data Dialog */}
       <Dialog open={openSync} onOpenChange={setOpenSync}>
@@ -398,112 +387,6 @@ function PreferencesDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             <Button type="button">Done</Button>
           </DialogClose>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function SubscribeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const signup = useHint('updatesSignup');
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-  const configured = isUpdatesSignupConfigured();
-
-  useEffect(() => {
-    if (!open) {
-      setStatus('idle');
-      setErrorMessage('');
-    }
-  }, [open]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus('loading');
-    setErrorMessage('');
-    try {
-      await subscribeToUpdates(email);
-      signup.dismiss();
-      setStatus('success');
-      setEmail('');
-    } catch (error) {
-      console.error('Subscribe error:', error);
-      setStatus('error');
-      setErrorMessage(navigator.onLine === false
-        ? "You're offline. Connect and try again."
-        : 'Something went wrong. Please try again.');
-    }
-  };
-
-  const done = status === 'success';
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-full sm:mx-0 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-            {done ? <Check className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
-          </div>
-          <DialogTitle>{done ? "You're on the list" : 'Get updates by email'}</DialogTitle>
-          <DialogDescription>
-            {done
-              ? 'Check your inbox to confirm. We only write when there is something new worth sharing.'
-              : 'An occasional note when new features ship. No spam, unsubscribe any time.'}
-          </DialogDescription>
-        </DialogHeader>
-
-        {!done && (
-          <form onSubmit={handleSubmit} className="grid gap-4">
-            {signup.dismissed && status === 'idle' && (
-              <p className="flex items-center gap-2 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
-                <Check className="h-4 w-4 flex-shrink-0" /> You signed up from this device. Add another address below.
-              </p>
-            )}
-            {!configured && (
-              <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                Email updates aren't open yet. Check back soon.
-              </p>
-            )}
-            <div className="grid gap-2">
-              <Label htmlFor="subscribe-email" className="text-sm">Email</Label>
-              <Input
-                id="subscribe-email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={status === 'loading' || !configured}
-              />
-            </div>
-            {status === 'error' && (
-              <div className="rounded-md bg-red-50 dark:bg-red-900/20 p-3 text-sm text-red-700 dark:text-red-400">
-                {errorMessage}
-              </div>
-            )}
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              We use EmailOctopus to send updates. Your calendar data never leaves this device.
-              {' '}<a href={PRIVACY_URL} className="underline hover:text-slate-700 dark:hover:text-slate-200">Privacy policy</a>
-            </p>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button type="submit" disabled={status === 'loading' || !email || !configured}>
-                {status === 'loading' ? 'Signing up…' : 'Sign up'}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-
-        {done && (
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button">Done</Button>
-            </DialogClose>
-          </DialogFooter>
-        )}
       </DialogContent>
     </Dialog>
   );

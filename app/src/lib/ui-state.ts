@@ -24,10 +24,6 @@ export const UI_HINTS = {
     key: 'ngu:install-banner-dismissed-at',
     label: 'Install app banner',
   },
-  updatesSignup: {
-    key: 'ngu:updates-signed-up',
-    label: 'Sign up for updates',
-  },
 } as const satisfies Record<string, { key: string; label: string }>;
 
 export type UiHintId = keyof typeof UI_HINTS;
