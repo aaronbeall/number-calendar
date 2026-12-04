@@ -71,32 +71,5 @@ export function PwaPrompts() {
     });
   }, [needRefresh, setNeedRefresh, updateServiceWorker]);
 
-  useEffect(() => {
-    requestPersistentStorage();
-  }, []);
-
   return null;
-}
-
-/**
- * All data lives in IndexedDB, which browsers may clear when disk is low unless storage is marked
- * persistent. Chrome and Edge grant this silently for installed or frequently used sites; Firefox
- * asks the user, so only ask there once the user has actually saved something.
- */
-async function requestPersistentStorage() {
-  if (!navigator.storage?.persist || !navigator.storage.persisted) return;
-  try {
-    if (await navigator.storage.persisted()) return;
-    const isFirefox = /firefox/i.test(navigator.userAgent);
-    if (isFirefox && !(await hasLocalData())) return;
-    await navigator.storage.persist();
-  } catch {
-    // not supported or denied: data still works, it just isn't protected from eviction
-  }
-}
-
-async function hasLocalData() {
-  if (!indexedDB.databases) return true;
-  const dbs = await indexedDB.databases();
-  return dbs.length > 0;
 }
