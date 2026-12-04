@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { downloadBackup, readBackupFile, restoreBackup } from './backup';
 import { BackupError, summarizeBackup, type BackupFile, type BackupSummary } from './backup-format';
 import { getLastBackupAt, subscribeBackupStatus } from './backup-status';
-import { getStorageStatus, requestPersistentStorage, type StorageStatus } from './persistent-storage';
+import { getStorageStatus, requestPersistentStorage, type StorageStatus } from '@/features/storage/persistent-storage';
 
 const sectionClass = 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60';
 const sectionTitle = 'text-sm font-semibold text-slate-900 dark:text-slate-100';

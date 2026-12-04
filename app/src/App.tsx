@@ -24,6 +24,7 @@ import { getCompletedAchievementsByDateKey } from './lib/goals';
 import { PwaPrompts } from './features/pwa/PwaPrompts';
 import { InstallBanner } from './features/pwa/InstallBanner';
 import { BackupReminder } from './features/backup/BackupReminder';
+import { PersistentStorage } from './features/storage/PersistentStorage';
 import { RouteHead } from './features/seo/RouteHead';
 
 // Every app page is split into its own chunk so the first load stays light.
@@ -65,6 +66,7 @@ function App() {
       <PwaPrompts />
       <InstallBanner />
       <BackupReminder />
+      <PersistentStorage />
     </TooltipProvider>
   );
 }

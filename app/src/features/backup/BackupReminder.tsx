@@ -7,7 +7,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { downloadBackup } from './backup';
 import { getLastBackupAt, noteHasData, shouldRemindToBackup, snoozeBackupReminder } from './backup-status';
-import { requestPersistentStorage } from './persistent-storage';
 
 const BackupDialog = lazy(() => import('./BackupDialog').then(m => ({ default: m.BackupDialog })));
 
@@ -31,7 +30,6 @@ export function BackupReminder() {
     countEntries().then((entryCount) => {
       if (cancelled || entryCount === 0) return;
       noteHasData();
-      void requestPersistentStorage();
       if (!shouldRemindToBackup({ entryCount })) return;
       timer = setTimeout(() => {
         if (!installBannerShownThisSession()) setVisible(true);

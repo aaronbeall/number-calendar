@@ -541,6 +541,7 @@ export async function findMostRecentPopulatedMonthBefore(datasetId: string, befo
   }
   return null;
 }
+
 // Whole-database backup and restore
 
 /** Every object store, in the order a backup lists them. */

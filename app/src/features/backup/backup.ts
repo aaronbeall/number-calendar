@@ -1,7 +1,7 @@
 import { DB_SCHEMA_VERSION, readAllStores, replaceAllStores } from '@/features/db/localdb';
 import { applyPreferences, backupFileName, buildBackup, collectPreferences, parseBackup, type BackupFile } from './backup-format';
 import { recordBackup } from './backup-status';
-import { requestPersistentStorage } from './persistent-storage';
+import { requestPersistentStorage } from '@/features/storage/persistent-storage';
 
 /** Reads everything on this device and downloads it as one JSON file. */
 export async function downloadBackup(): Promise<{ fileName: string; bytes: number }> {
