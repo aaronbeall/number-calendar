@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Apply the saved theme before first paint so dark-mode visitors don't see a white flash -->
+    <script>
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || ((!t || t === 'system') && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+
+    <!-- Legal page (src/privacy.tsx). GitHub Pages serves this file at /privacy. -->
+    <title>Privacy Policy · Numbers Go Up</title>
+    <meta name="description" content="How Numbers Go Up handles your information: your calendar data stays on your device, and what little we do collect is listed here." />
+    <meta name="author" content="Meta Modern Monkey" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://numbersgoup.app/privacy" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Numbers Go Up" />
+    <meta property="og:title" content="Privacy Policy · Numbers Go Up" />
+    <meta property="og:description" content="How Numbers Go Up handles your information: your calendar data stays on your device, and what little we do collect is listed here." />
+    <meta property="og:url" content="https://numbersgoup.app/privacy" />
+    <meta property="og:image" content="https://numbersgoup.app/og-image.jpg" />
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#28323b" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- Fonts: loaded without blocking first paint (text uses fallbacks until Figtree arrives) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" /></noscript>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-G6TVJLHVMJ"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-G6TVJLHVMJ');
+    </script>
+  </head>
+  <body class="bg-white dark:bg-slate-950">
+    <div id="root"></div>
+    <noscript>
+      <p style="max-width:40rem;margin:4rem auto;padding:0 1rem;font-family:system-ui,sans-serif">This page needs JavaScript to show. You can also email support@numbersgoup.app for a copy.</p>
+    </noscript>
+    <script type="module" src="/src/privacy.tsx"></script>
+  </body>
+</html>
