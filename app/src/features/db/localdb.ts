@@ -6,6 +6,7 @@ import type { NumberMetric, NumberSource } from '@/lib/stats';
 import { openDB } from 'idb';
 import { nanoid } from 'nanoid';
 import { getDeviceId } from '@/features/sync/device';
+import { itemsOf, reviseDayItems, type DayItemFields } from '@/features/sync/day-items';
 import { deletionId, makeDeletion, recordKey, storeKey, SYNC_STORES, type ChangeSet, type Deletion, type SyncData, type SyncRecord, type SyncStamp, type SyncStoreName } from '@/features/sync/model';
 
 // Dataset entity
@@ -344,10 +345,15 @@ function getDb() {
           let cursor = await store.openCursor();
           while (cursor) {
             const record = cursor.value;
-            if (record.modifiedAt == null) {
+            if (name === 'entries' && !record.items) {
+              // Ids for each number that depend only on position and value, so the same day on two devices merges cleanly
+              record.items = itemsOf(record);
+              record.removed = {};
+            }
+            if (record.modifiedAt == null || name === 'entries') {
               const own = name === 'entries' ? 0 : toTime(record.updatedAt) || toTime(record.createdAt);
-              record.modifiedAt = own || datasetTimes.get(name === 'datasets' ? record.id : record.datasetId) || 0;
-              record.modifiedBy = deviceId;
+              record.modifiedAt ??= own || datasetTimes.get(name === 'datasets' ? record.id : record.datasetId) || 0;
+              record.modifiedBy ??= deviceId;
               await cursor.update(record);
             }
             cursor = await cursor.continue();
@@ -474,7 +480,11 @@ export async function updateAchievement(achievement: Achievement): Promise<void>
 
 // Day Entry CRUD
 export async function saveDay(datasetId: string, date: DayKey, numbers: number[]) {
-  await putStamped('entries', { datasetId, date, numbers });
+  // Keep each number's id, so edits of the same day on two devices combine when they sync
+  const db = await getDb();
+  const previous = await db.get('entries', [datasetId, date]) as (DayEntry & DayItemFields) | undefined;
+  const { items, removed } = reviseDayItems(previous, numbers, { now: Date.now(), newId: () => nanoid(10) });
+  await putStamped('entries', { datasetId, date, numbers, items, removed });
   // Also update the dataset's updatedAt timestamp
   await touchDataset(datasetId);
 }

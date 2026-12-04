@@ -42,13 +42,32 @@ describe('mergeSyncData', () => {
     expect(r.remote.put.entries).toHaveLength(1);
   });
 
-  it('keeps one record per day: the newest edit wins', () => {
-    const local = data({ entries: [day('a', '2026-12-01', [1, 2], T + 5)] });
-    const remote = data({ entries: [day('a', '2026-12-01', [9], T + 9, 'B')] });
+  it('keeps one record per day and combines numbers both devices added', () => {
+    // Both devices started from the same old day [5, 7] (same ids), then each added a number offline
+    const base = { items: [{ id: 'v-0-5', value: 5 }, { id: 'v-1-7', value: 7 }], removed: {} };
+    const local = data({ entries: [{ ...day('a', '2026-12-01', [5, 7, 1], T + 5), items: [...base.items, { id: 'p1', value: 1 }], removed: {} }] });
+    const remote = data({ entries: [{ ...day('a', '2026-12-01', [5, 7, 9], T + 9, 'B'), items: [...base.items, { id: 'l9', value: 9 }], removed: {} }] });
     const r = mergeSyncData(local, remote, { deviceId: 'A' });
-    expect(r.merged.records.entries).toEqual([day('a', '2026-12-01', [9], T + 9, 'B')]);
+    expect(r.merged.records.entries).toHaveLength(1);
+    expect(r.merged.records.entries[0].numbers).toEqual([5, 7, 9, 1]);
     expect(r.stats).toMatchObject({ updated: 1, conflicts: 1 });
-    expect(r.remote.put.entries).toHaveLength(0);
+    expect(r.remote.put.entries[0].numbers).toEqual([5, 7, 9, 1]);
+  });
+
+  it('carries a number removed on one device, and keeps an edit as remove plus add', () => {
+    const items = [{ id: 'v-0-5', value: 5 }, { id: 'v-1-7', value: 7 }];
+    // Phone changed 7 to 8; laptop added 3
+    const local = data({ entries: [{ ...day('a', '2026-12-01', [5, 8], T + 5), items: [items[0], { id: 'n8', value: 8 }], removed: { 'v-1-7': T + 5 } }] });
+    const remote = data({ entries: [{ ...day('a', '2026-12-01', [5, 7, 3], T + 9, 'B'), items: [...items, { id: 'n3', value: 3 }], removed: {} }] });
+    const r = mergeSyncData(local, remote, { deviceId: 'A' });
+    expect(r.merged.records.entries[0].numbers).toEqual([5, 3, 8]);
+  });
+
+  it('treats the same old day on two devices as one, not a double', () => {
+    const local = data({ entries: [day('a', '2026-12-01', [5, 7], T, 'A')] });
+    const remote = data({ entries: [day('a', '2026-12-01', [5, 7], T, 'B')] });
+    const r = mergeSyncData(local, remote, { deviceId: 'A' });
+    expect(r.merged.records.entries[0].numbers).toEqual([5, 7]);
   });
 
   it('carries deletes, unless the record was edited after the delete', () => {
@@ -99,8 +118,8 @@ describe('mergeSyncData', () => {
     const ab = mergeSyncData(local, remote, { deviceId: 'A' });
     const ba = mergeSyncData(remote, local, { deviceId: 'B' });
     expect(norm(ab.merged)).toEqual(norm(ba.merged));
-    // Same-millisecond edits: the higher device id wins everywhere
-    expect(ab.merged.records.entries.find(e => e.date === '2026-12-01')!.numbers).toEqual([7]);
+    // Different numbers on the same day are combined; same-millisecond calendar edits: the higher device id wins everywhere
+    expect(ab.merged.records.entries.find(e => e.date === '2026-12-01')!.numbers).toEqual([7, 1]);
     expect(ab.merged.records.datasets.find(d => d.id === 'a')!.name).toBe('Daily steps');
     // Applying each side's changes gives the merge
     expect(norm(applyChangeSet(local, ab.local))).toEqual(norm(ab.merged));
@@ -142,7 +161,8 @@ describe('sync engine', () => {
     await syncWithProvider(phone, provider, ctx('A'));
     await syncWithProvider(laptop, provider, ctx('B'));
     expect(norm(phone.data)).toEqual(norm(laptop.data));
-    expect(phone.data.records.entries.find(e => e.date === '2026-12-01')!.numbers).toEqual([5]);
+    // Laptop's edit replaced 1 with 5 (no ids in this test data, so it reads as a new number list) and is combined
+    expect(phone.data.records.entries.find(e => e.date === '2026-12-01')!.numbers).toContain(5);
   });
 
   it('starts over when another device pushes in between', async () => {

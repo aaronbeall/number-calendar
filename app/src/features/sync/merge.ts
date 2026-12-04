@@ -1,3 +1,4 @@
+import { combineDays } from './day-items';
 import {
   emptyChangeSet,
   emptySyncData,
@@ -93,7 +94,8 @@ function index(data: SyncData, store: SyncStoreName) {
 }
 
 /**
- * Merges two copies of the data record by record. Running it again with the result changes nothing,
+ * Merges two copies of the data record by record: the newest change wins, except days, whose numbers
+ * are combined (see day-items.ts). Running it again with the result changes nothing,
  * and merging A into B gives the same data as merging B into A.
  */
 export function mergeSyncData(local: SyncData, remote: SyncData, { deviceId, now = Date.now() }: MergeOptions): MergeResult {
@@ -112,7 +114,12 @@ export function mergeSyncData(local: SyncData, remote: SyncData, { deviceId, now
     for (const key of keys) {
       const lv = versionOf(l.records.get(key), l.deletions.get(key));
       const rv = versionOf(r.records.get(key), r.deletions.get(key));
-      const win = !lv ? rv! : !rv ? lv : compareVersions(lv, rv) >= 0 ? lv : rv;
+      let win = !lv ? rv! : !rv ? lv : compareVersions(lv, rv) >= 0 ? lv : rv;
+      // Both copies have the day: combine their numbers rather than keep one side's
+      if (store === 'entries' && lv?.kind === 'record' && rv?.kind === 'record' && !sameVersion(lv, rv)) {
+        const [newer, older] = win === lv ? [lv, rv] : [rv, lv];
+        win = { ...newer, record: combineDays(newer.record, older.record) };
+      }
       map.set(key, { win, local: lv, remote: rv });
     }
     winners[store] = map;

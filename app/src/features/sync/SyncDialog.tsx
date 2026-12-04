@@ -166,7 +166,7 @@ export function SyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <IconTile className="bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400"><GitMerge className="h-4 w-4" /></IconTile>
               <div className="min-w-0 flex-1">
                 <h3 id="sync-merge-title" className={sectionTitle}>Merge a sync file</h3>
-                <p className={cn(muted, 'mt-0.5')}>Bring in what's new from another device or an older file. Nothing is duplicated, and where the same day changed in both, the newer edit wins.</p>
+                <p className={cn(muted, 'mt-0.5')}>Bring in what's new from another device or an older file. Nothing is duplicated, and if the same day changed on both, the numbers from both are kept.</p>
               </div>
             </div>
 
@@ -207,7 +207,7 @@ export function SyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 )}
                 {pending.stats.conflicts > 0 && (
                   <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                    {plural(pending.stats.conflicts, 'record')} changed on both. The newer edit is kept.
+                    {plural(pending.stats.conflicts, 'record')} changed on both. Days keep the numbers from both; for anything else the newer edit wins.
                   </p>
                 )}
                 <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
