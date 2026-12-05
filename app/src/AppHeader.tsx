@@ -8,8 +8,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ChartNoAxesColumn, Download, Flag, Grid3X3, Info, List, Mail, Menu, Plus, RefreshCw, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { AppWindow, Award, Bell, CalendarDays, CalendarIcon, ArrowDownUp, ChartNoAxesColumn, Download, Flag, Grid3X3, Info, List, Mail, Menu, Plus, Settings, Share2, Sparkles, Target, TrendingUp, Trophy, Upload, User } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Link,
   useLocation,
@@ -32,6 +32,8 @@ import { getDatasetIcon } from './lib/dataset-icons';
 import { isCurrentWeek } from './lib/friendly-date';
 import { sortGoalResults, type AchievementResult, type GoalResults } from './lib/goals';
 import { getRelativeTime } from './lib/utils';
+
+const SyncDialog = lazy(() => import('./features/sync/SyncDialog').then(m => ({ default: m.SyncDialog })));
 
 export function AppHeader({
   currentDataset,
@@ -505,8 +507,8 @@ export function UserMenu() {
             Preferences
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2" onSelect={() => setOpenSync(true)}>
-            <RefreshCw className="h-4 w-4 text-slate-500" />
-            Sync Data
+            <ArrowDownUp className="h-4 w-4 text-slate-500" />
+            Sync &amp; Backup
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2" onSelect={() => setOpenAbout(true)}>
             <Info className="h-4 w-4 text-slate-500" />
@@ -561,22 +563,11 @@ export function UserMenu() {
 
       {installApp.dialog}
 
-      {/* Sync Data Dialog */}
-      <Dialog open={openSync} onOpenChange={setOpenSync}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Sync Data</DialogTitle>
-            <DialogDescription>
-              Sync across devices is coming soon. For now, you can export and import your data from the dataset menu.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button">Close</Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {openSync && (
+        <Suspense fallback={null}>
+          <SyncDialog open={openSync} onOpenChange={setOpenSync} />
+        </Suspense>
+      )}
 
       {/* About Dialog */}
       <Dialog open={openAbout} onOpenChange={setOpenAbout}>

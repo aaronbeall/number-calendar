@@ -5,6 +5,9 @@ import { getMonthDays, getMonthWeeks, getWeekDays, getYearDays, getYearMonths, g
 import type { NumberMetric, NumberSource } from '@/lib/stats';
 import { openDB } from 'idb';
 import { nanoid } from 'nanoid';
+import { getDeviceId } from '@/features/sync/device';
+import { itemsOf, reviseDayItems, type DayItemFields } from '@/features/sync/day-items';
+import { deletionId, makeDeletion, recordKey, storeKey, SYNC_STORES, type ChangeSet, type Deletion, type SyncData, type SyncRecord, type SyncStamp, type SyncStoreName } from '@/features/sync/model';
 
 // Dataset entity
 export interface Dataset {
@@ -157,8 +160,10 @@ const STORE_DEFS = [
   { name: 'images', keyPath: 'id', indexes: ['datasetId', ['datasetId', 'date']] },
   { name: 'goals', keyPath: 'id', indexes: ['datasetId'] },
   { name: 'achievements', keyPath: 'id', indexes: ['goalId', 'datasetId'] },
+  // Deletion markers for sync, one per deleted record: { id: 'store:key', store, key, deletedAt, deletedBy }
+  { name: 'deletions', keyPath: 'id', indexes: [] },
 ];
-const DB_VERSION = 9;
+const DB_VERSION = 10;
 
 function getDb() {
   return openDB(DB_NAME, DB_VERSION, {
@@ -321,14 +326,82 @@ function getDb() {
           achievementsStore.createIndex('datasetId', 'datasetId');
         }
       }
+
+      // Sync stamps (version < 10): every record gets modifiedAt/modifiedBy so copies can be merged.
+      // Use the best time we know for each record, so the fresher copy tends to win a first merge.
+      if (oldVersion < 10 && oldVersion > 0) {
+        const deviceId = getDeviceId();
+        const toTime = (value: unknown) => {
+          const time = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN;
+          return Number.isFinite(time) ? time : 0;
+        };
+        const dsStore = transaction.objectStore('datasets');
+        const datasetTimes = new Map<string, number>();
+        for (const ds of await dsStore.getAll()) {
+          datasetTimes.set(ds.id, toTime(ds.updatedAt) || toTime(ds.createdAt));
+        }
+        for (const name of SYNC_STORES) {
+          const store = transaction.objectStore(name);
+          let cursor = await store.openCursor();
+          while (cursor) {
+            const record = cursor.value;
+            if (name === 'entries' && !record.items) {
+              // Ids for each number that depend only on position and value, so the same day on two devices merges cleanly
+              record.items = itemsOf(record);
+              record.removed = {};
+            }
+            if (record.modifiedAt == null || name === 'entries') {
+              const own = name === 'entries' ? 0 : toTime(record.updatedAt) || toTime(record.createdAt);
+              record.modifiedAt ??= own || datasetTimes.get(name === 'datasets' ? record.id : record.datasetId) || 0;
+              record.modifiedBy ??= deviceId;
+              await cursor.update(record);
+            }
+            cursor = await cursor.continue();
+          }
+        }
+      }
     },
   });
 }
 
+// Sync stamps: every write on this device records when and where it happened
+function stamp<T extends object>(record: T): T & SyncStamp {
+  return { ...record, modifiedAt: Date.now(), modifiedBy: getDeviceId() };
+}
+
+type SyncTx = { objectStore(name: 'deletions'): { delete(key: string): Promise<unknown> } };
+
+/** A record written here is live again, so drop any deletion marker for it. */
+function clearDeletion(tx: SyncTx, store: SyncStoreName, record: SyncRecord) {
+  return tx.objectStore('deletions').delete(deletionId(store, recordKey(store, record)));
+}
+
+/** Stamps and writes a record, in one transaction with clearing its deletion marker. */
+async function putStamped<T extends object>(store: SyncStoreName, record: T, mode: 'put' | 'add' = 'put'): Promise<T & SyncStamp> {
+  const db = await getDb();
+  const stamped = stamp(record);
+  const tx = db.transaction([store, 'deletions'], 'readwrite');
+  await Promise.all([
+    mode === 'add' ? tx.objectStore(store).add(stamped) : tx.objectStore(store).put(stamped),
+    clearDeletion(tx, store, stamped as SyncRecord),
+    tx.done,
+  ]);
+  return stamped;
+}
+
+/** saveDay and saveNote touch the dataset's updatedAt; that isn't an edit of the dataset, so its sync stamp stays. */
+async function touchDataset(datasetId: string) {
+  const db = await getDb();
+  const ds = await db.get('datasets', datasetId) as Dataset | undefined;
+  if (ds) {
+    ds.updatedAt = new Date().toISOString() as ISODateString;
+    await db.put('datasets', ds);
+  }
+}
+
 // Dataset CRUD
 export async function createDataset(dataset: Dataset): Promise<void> {
-  const db = await getDb();
-  await db.add('datasets', dataset);
+  await putStamped('datasets', dataset, 'add');
 }
 
 export async function getDataset(id: string): Promise<Dataset | null> {
@@ -337,21 +410,28 @@ export async function getDataset(id: string): Promise<Dataset | null> {
 }
 
 export async function updateDataset(dataset: Dataset): Promise<void> {
-  const db = await getDb();
-  await db.put('datasets', dataset);
+  await putStamped('datasets', dataset);
 }
 
 export async function deleteDataset(id: string): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['datasets', 'entries', 'notes', 'images', 'goals', 'achievements'], 'readwrite');
+  const tx = db.transaction([...SYNC_STORES, 'deletions'], 'readwrite');
+  const deletedAt = Date.now();
+  const deviceId = getDeviceId();
+  const deletions = tx.objectStore('deletions');
 
-  const deleteByDatasetId = async (storeName: string) => {
+  // Leave a deletion marker for each record, so the delete reaches other copies when they sync
+  const deleteByDatasetId = async (storeName: Exclude<SyncStoreName, 'datasets'>) => {
     const store = tx.objectStore(storeName);
-    const keys = await store.index('datasetId').getAllKeys(id);
-    await Promise.all(keys.map((key) => store.delete(key)));
+    const records = await store.index('datasetId').getAll(id) as SyncRecord[];
+    await Promise.all(records.map((record) => {
+      const key = recordKey(storeName, record);
+      return Promise.all([store.delete(storeKey(storeName, key)), deletions.put(makeDeletion(storeName, key, deletedAt, deviceId))]);
+    }));
   };
 
   await tx.objectStore('datasets').delete(id);
+  await deletions.put(makeDeletion('datasets', id, deletedAt, deviceId));
   await deleteByDatasetId('entries');
   await deleteByDatasetId('notes');
   await deleteByDatasetId('images');
@@ -373,18 +453,15 @@ export async function listGoals(datasetId: string): Promise<Goal[]> {
 }
 
 export async function createGoal(goal: Goal): Promise<void> {
-  const db = await getDb();
-  await db.add('goals', goal);
+  await putStamped('goals', goal, 'add');
 }
 
 export async function updateGoal(goal: Goal): Promise<void> {
-  const db = await getDb();
-  await db.put('goals', goal);
+  await putStamped('goals', goal);
 }
 
 export async function archiveGoal(goal: Goal): Promise<void> {
-  const db = await getDb();
-  await db.put('goals', { ...goal, archived: true });
+  await putStamped('goals', { ...goal, archived: true });
 }
 
 // Achievement CRUD
@@ -394,25 +471,22 @@ export async function listAchievements(goalId: string): Promise<Achievement[]> {
 }
 
 export async function createAchievement(achievement: Achievement): Promise<void> {
-  const db = await getDb();
-  await db.add('achievements', achievement);
+  await putStamped('achievements', achievement, 'add');
 }
 
 export async function updateAchievement(achievement: Achievement): Promise<void> {
-  const db = await getDb();
-  await db.put('achievements', achievement);
+  await putStamped('achievements', achievement);
 }
 
 // Day Entry CRUD
-export async function saveDay(datasetId: string, date: DayKey, numbers: number[]) {
+export async function saveDay(datasetId: string, date: DayKey, numbers: number[], { source = 'typed' }: { source?: 'typed' | 'import' } = {}) {
+  // Keep each number's id, so edits of the same day on two devices combine when they sync
   const db = await getDb();
-  await db.put('entries', { datasetId, date, numbers });
+  const previous = await db.get('entries', [datasetId, date]) as (DayEntry & DayItemFields) | undefined;
+  const { items, removed } = reviseDayItems(previous, numbers, { now: Date.now(), newId: () => nanoid(10), source });
+  await putStamped('entries', { datasetId, date, numbers, items, removed });
   // Also update the dataset's updatedAt timestamp
-  const ds = await db.get('datasets', datasetId) as Dataset | undefined;
-  if (ds) {
-    ds.updatedAt = new Date().toISOString() as ISODateString;
-    await db.put('datasets', ds);
-  }
+  await touchDataset(datasetId);
 }
 
 export async function loadDay(datasetId: string, date: DayKey): Promise<number[]> {
@@ -470,15 +544,9 @@ export async function saveNote(datasetId: string, date: DateKey, text: string): 
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
-  await db.put('notes', note);
-
-  const ds = await db.get('datasets', datasetId) as Dataset | undefined;
-  if (ds) {
-    ds.updatedAt = new Date().toISOString() as ISODateString;
-    await db.put('datasets', ds);
-  }
-
-  return note;
+  const stamped = await putStamped('notes', note);
+  await touchDataset(datasetId);
+  return stamped;
 }
 
 function buildNoteKeySet(dateKey: DateKey): Set<DateKey> {
@@ -540,4 +608,58 @@ export async function findMostRecentPopulatedMonthBefore(datasetId: string, befo
     cursor = await cursor.continue();
   }
   return null;
+}
+
+// Sync: read everything and apply merges
+
+/** The schema version of the database this code opens, written into sync files. */
+export const DB_SCHEMA_VERSION = DB_VERSION;
+
+/** Reads every synced record and deletion marker in one transaction, so the snapshot is consistent. */
+export async function readSyncData(): Promise<SyncData> {
+  const db = await getDb();
+  const tx = db.transaction([...SYNC_STORES, 'deletions'], 'readonly');
+  const records = {} as SyncData['records'];
+  for (const name of SYNC_STORES) {
+    records[name] = await tx.objectStore(name).getAll();
+  }
+  const deletions: Deletion[] = await tx.objectStore('deletions').getAll();
+  await tx.done;
+  return { records, deletions };
+}
+
+/**
+ * Applies a merge's changes exactly as given (records keep the stamps they came with), in one
+ * transaction: if any write fails, nothing changes.
+ */
+export async function applySyncChanges(changes: ChangeSet): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction([...SYNC_STORES, 'deletions'], 'readwrite');
+  const deletions = tx.objectStore('deletions');
+  try {
+    for (const name of SYNC_STORES) {
+      const store = tx.objectStore(name);
+      for (const record of changes.put[name]) {
+        await store.put(record);
+        await deletions.delete(deletionId(name, recordKey(name, record)));
+      }
+      for (const key of changes.remove[name]) {
+        await store.delete(storeKey(name, key));
+      }
+    }
+    for (const deletion of changes.deletions) {
+      await deletions.put(deletion);
+    }
+  } catch (err) {
+    try { tx.abort(); } catch { /* already aborted by the failed request */ }
+    await tx.done.catch(() => undefined);
+    throw err;
+  }
+  await tx.done;
+}
+
+/** How many days have numbers, across all datasets. Cheap enough to call at startup. */
+export async function countEntries(): Promise<number> {
+  const db = await getDb();
+  return await db.count('entries');
 }

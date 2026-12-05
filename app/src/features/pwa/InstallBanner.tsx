@@ -2,7 +2,7 @@ import { Lock, WifiOff, X, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { installedPlaceName } from './install';
-import { isBannerSnoozed, MIN_VISITS, recordVisit, snoozeBanner } from './nudge';
+import { isBannerSnoozed, markInstallBannerShown, MIN_VISITS, recordVisit, snoozeBanner } from './nudge';
 import { useInstallApp } from './useInstallApp';
 
 /** Wait a moment after the app opens, so the banner doesn't compete with the first look at the data. */
@@ -26,7 +26,10 @@ export function InstallBanner() {
 
   useEffect(() => {
     if (!eligible || !installApp.canInstall || closed) return;
-    const timer = setTimeout(() => setVisible(true), requested ? 300 : SHOW_DELAY_MS);
+    const timer = setTimeout(() => {
+      markInstallBannerShown();
+      setVisible(true);
+    }, requested ? 300 : SHOW_DELAY_MS);
     return () => clearTimeout(timer);
   }, [eligible, installApp.canInstall, closed, requested]);
 

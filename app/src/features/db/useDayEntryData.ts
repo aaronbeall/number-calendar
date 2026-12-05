@@ -1,3 +1,4 @@
+import { requestPersistentStorage } from '@/features/storage/persistent-storage';
 import { toDayKey } from '@/lib/friendly-date';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -45,8 +46,10 @@ export function useAllDays(datasetId: string) {
 export function useSaveDay() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: { datasetId: string; date: DayKey; numbers: number[] }) => {
-      await saveDay(params.datasetId, params.date, params.numbers);
+    mutationFn: async (params: { datasetId: string; date: DayKey; numbers: number[]; source?: 'typed' | 'import' }) => {
+      await saveDay(params.datasetId, params.date, params.numbers, { source: params.source });
+      // The first saved numbers are worth keeping: ask the browser to protect them (once per load)
+      if (params.numbers.length > 0) void requestPersistentStorage();
       return params;
     },
     onSuccess: ({ datasetId, date, numbers }) => {
