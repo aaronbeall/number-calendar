@@ -15,6 +15,8 @@ import type { SyncRecord } from './model';
 export interface DayItem {
   id: string;
   value: number;
+  /** When the number was added (ms). Missing on numbers from before ids existed. */
+  at?: number;
 }
 
 export interface DayItemFields {
@@ -28,6 +30,14 @@ export interface DayItemFields {
  */
 export function legacyItemId(index: number, value: number) {
   return `v-${index}-${value}`;
+}
+
+/**
+ * Ids for imported numbers: the k-th new number of an import, with its value. Importing the same file
+ * on two devices gives the same ids, so the merge keeps one copy instead of doubling every day.
+ */
+export function importItemId(k: number, value: number) {
+  return `i-${k}-${value}`;
 }
 
 /** The items of a day, deriving them for records written before items existed. */
@@ -48,18 +58,31 @@ export function itemsOf(day: object): DayItem[] {
 export function reviseDayItems(
   previous: object | undefined,
   numbers: number[],
-  { now, newId }: { now: number; newId: () => string },
+  { now, newId, source = 'typed' }: { now: number; newId: () => string; source?: 'typed' | 'import' },
 ): Required<DayItemFields> {
   const before = previous ? itemsOf(previous) : [];
   const unused = new Map<number, DayItem[]>();
   for (const item of before) unused.set(item.value, [...(unused.get(item.value) ?? []), item]);
 
+  const removed = { ...((previous as DayItemFields | undefined)?.removed ?? {}) };
+  // Typed numbers get random ids (typing 5 twice is two numbers). Imported ones get ids from their
+  // place in the import, made unique against ids this day has used, removed ones included.
+  const used = new Set([...before.map(item => item.id), ...Object.keys(removed)]);
+  let k = 0;
+  const makeId = (value: number) => {
+    if (source === 'typed') return newId();
+    const base = importItemId(k++, value);
+    let id = base;
+    for (let n = 1; used.has(id); n++) id = `${base}~${n}`;
+    used.add(id);
+    return id;
+  };
+
   const items = numbers.map((value) => {
     const match = unused.get(value)?.shift();
-    return match ?? { id: newId(), value };
+    return match ?? { id: makeId(value), value, at: now };
   });
 
-  const removed = { ...((previous as DayItemFields | undefined)?.removed ?? {}) };
   for (const left of unused.values()) {
     for (const item of left) removed[item.id] = now;
   }
@@ -68,7 +91,8 @@ export function reviseDayItems(
 
 /**
  * Combines two versions of the same day: every number either side added, minus every number either
- * side removed. The order follows the newer version, with the other side's additions after it.
+ * side removed. The order follows the newer version; each number only the other side has goes in by
+ * when it was added, so in a trend day the latest reading stays last (it's the day's Close).
  * Both copies get exactly the same result whichever way round they merge.
  */
 export function combineDays(newer: SyncRecord, older: SyncRecord): SyncRecord {
@@ -77,12 +101,18 @@ export function combineDays(newer: SyncRecord, older: SyncRecord): SyncRecord {
     removed[id] = Math.max(at, removed[id] ?? 0);
   }
 
-  const seen = new Set<string>();
-  const items: DayItem[] = [];
-  for (const item of [...itemsOf(newer), ...itemsOf(older)]) {
+  const items = itemsOf(newer).filter(item => !(item.id in removed));
+  const seen = new Set(items.map(item => item.id));
+  for (const item of itemsOf(older)) {
     if (seen.has(item.id) || item.id in removed) continue;
     seen.add(item.id);
-    items.push(item);
+    // After the last number added no later than this one
+    const at = item.at ?? 0;
+    let index = 0;
+    for (let i = 0; i < items.length; i++) {
+      if ((items[i].at ?? 0) <= at) index = i + 1;
+    }
+    items.splice(index, 0, item);
   }
 
   return {

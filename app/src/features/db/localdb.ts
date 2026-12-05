@@ -479,11 +479,11 @@ export async function updateAchievement(achievement: Achievement): Promise<void>
 }
 
 // Day Entry CRUD
-export async function saveDay(datasetId: string, date: DayKey, numbers: number[]) {
+export async function saveDay(datasetId: string, date: DayKey, numbers: number[], { source = 'typed' }: { source?: 'typed' | 'import' } = {}) {
   // Keep each number's id, so edits of the same day on two devices combine when they sync
   const db = await getDb();
   const previous = await db.get('entries', [datasetId, date]) as (DayEntry & DayItemFields) | undefined;
-  const { items, removed } = reviseDayItems(previous, numbers, { now: Date.now(), newId: () => nanoid(10) });
+  const { items, removed } = reviseDayItems(previous, numbers, { now: Date.now(), newId: () => nanoid(10), source });
   await putStamped('entries', { datasetId, date, numbers, items, removed });
   // Also update the dataset's updatedAt timestamp
   await touchDataset(datasetId);

@@ -237,7 +237,9 @@ export function ImportDialog({ open, onOpenChange, datasetId }: ImportDialogProp
         await saveDay.mutateAsync({
           datasetId: entry.datasetId,
           date: entry.date,
-          numbers: entry.numbers
+          numbers: entry.numbers,
+          // Same file imported on two devices gets the same number ids, so syncing doesn't double it
+          source: 'import',
         });
         setImportProgress({ current: i + 1, total: dayEntries.length });
       }
